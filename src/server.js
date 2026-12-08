@@ -1787,6 +1787,12 @@ proxy.on("proxyReqWs", (proxyReq, req, socket, options, head) => {
   );
 });
 
+const CIRRUS_TARGET = process.env.CIRRUS_TARGET || "http://127.0.0.1:8787";
+const cirrusProxy = httpProxy.createProxyServer({ target: CIRRUS_TARGET });
+app.use("/cirrus", (req, res) => {
+  cirrusProxy.web(req, res, { target: CIRRUS_TARGET });
+});
+
 app.use(async (req, res) => {
   if (req.path === "/") {
     return res.sendFile(path.join(process.cwd(), "src", "public", "loading.html"));

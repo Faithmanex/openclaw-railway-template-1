@@ -27,6 +27,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN npm install -g pnpm@11.24.0 \
   && pnpm install --frozen-lockfile --prod
 
+COPY cirrus ./cirrus
 COPY src ./src
 COPY --chmod=755 entrypoint.sh ./entrypoint.sh
 

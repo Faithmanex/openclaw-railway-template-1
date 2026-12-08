@@ -1,0 +1,1245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<base href="/cirrus/">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Cirrus — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --ink:#0f1417; --ink-soft:#3a4448; --muted:#6d787c; --faint:#9aa4a7;
+    --bone:#f6f5f1; --paper:#ffffff; --line:rgba(15,20,23,.10);
+    --pine:#1f4d3f; --pine-soft:#e7efe9; --lime:#c9f24d; --violet:#8f7cf0; --sky:#7fb3f5;
+    --amber:#c98a2b; --amber-soft:#fbf0dc; --red:#b4453b; --red-soft:#fbe9e7;
+    --r:22px; --max:560px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bone);color:var(--ink);
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none} img{display:block;max-width:100%}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 18px}
+  .serif{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.5px}
+
+  .top{position:sticky;top:0;z-index:40;background:rgba(246,245,241,.86);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+    border-bottom:1px solid rgba(15,20,23,.06)}
+  .topin{max-width:var(--max);margin:0 auto;padding:11px 16px;display:flex;align-items:center;gap:10px}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:650;font-size:17px;letter-spacing:-.5px;background:none;border:0;padding:0;font-family:inherit;color:inherit}
+  .logo svg{width:22px;height:22px}
+  .spacer{flex:1}
+  .mini-btn{font-size:12.5px;font-weight:600;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:inherit;color:inherit}
+  .mini-btn.solid{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .round{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#1f4d3f,#4c8a74);color:#fff;
+    display:grid;place-items:center;font-size:11.5px;font-weight:700;border:0;font-family:inherit}
+
+  .screen{display:none} .screen.active{display:block}
+
+  /* ---------- dashboard ---------- */
+  .dhead{display:flex;align-items:flex-start;justify-content:space-between;padding:20px 0 2px}
+  .dhello{font-size:11px;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;font-weight:600}
+  .dname{font-size:27px;font-weight:650;letter-spacing:-1.2px;margin-top:5px;line-height:1.1}
+  .dbadge{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:6px 9px;font-size:10px;font-weight:600;color:var(--ink-soft);margin-top:4px;white-space:nowrap}
+  .dbadge i{width:6px;height:6px;border-radius:50%;background:#3ba06a;box-shadow:0 0 0 3px rgba(59,160,106,.16)}
+
+  .hero-card{margin-top:15px;background:linear-gradient(165deg,#16211d,#0f1417);color:#fff;border-radius:var(--r);
+    padding:18px;position:relative;overflow:hidden;box-shadow:0 24px 50px -30px rgba(15,20,23,.8)}
+  .hero-card:after{content:"";position:absolute;right:-40px;top:-50px;width:170px;height:170px;border-radius:50%;
+    background:radial-gradient(circle,rgba(201,242,77,.22),transparent 66%)}
+  .hero-card .k{font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;color:#9fb0a8;font-weight:600}
+  .hero-card .v{font-size:42px;font-weight:650;letter-spacing:-2px;margin-top:6px;line-height:1;display:flex;align-items:baseline;gap:8px}
+  .hero-card .v em{font-style:normal;font-size:12px;font-weight:600;color:#22300a;background:var(--lime);
+    border-radius:999px;padding:3px 7px;letter-spacing:0;transform:translateY(-4px)}
+  .hero-card .s{font-size:11.5px;color:#9fb0a8;margin-top:7px}
+  .spark{margin-top:12px;height:52px;width:100%;display:block}
+  .hero-row{display:flex;gap:14px;margin-top:12px;border-top:1px solid rgba(255,255,255,.10);padding-top:11px}
+  .hero-row div{flex:1}
+  .hero-row .l{font-size:9.5px;color:#8b9a93;letter-spacing:.3px}
+  .hero-row .n{font-size:14px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 13px}
+  .kpi .k{font-size:9.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .kpi .v{font-size:22px;font-weight:650;letter-spacing:-.8px;margin-top:7px;display:flex;align-items:baseline;gap:5px}
+  .kpi .v small{font-size:10px;font-weight:500;color:var(--faint);letter-spacing:0}
+  .kpi .m{font-size:9.5px;color:var(--muted);margin-top:4px}
+  .kpi.warn .v{color:#9a6b1f}
+
+  .sect{margin-top:22px}
+  .sect-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .sect-h h2{margin:0;font-size:14px;font-weight:650;letter-spacing:-.2px}
+  .sect-h button{background:none;border:0;font-family:inherit;font-size:11px;font-weight:600;color:var(--pine);padding:2px 0}
+
+  .need{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:8px;
+    display:flex;gap:10px;align-items:flex-start}
+  .need .av{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:11.5px;flex:0 0 auto}
+  .need .t{font-size:12px;font-weight:600;line-height:1.35}
+  .need .d{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+  .need .act{display:flex;gap:6px;margin-top:9px}
+  .need .act button{font:inherit;font-size:10.5px;font-weight:600;border-radius:8px;padding:6px 10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .need .act button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  .live{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .lrow{display:flex;gap:10px;padding:11px 12px;border-bottom:1px solid rgba(15,20,23,.06);align-items:flex-start}
+  .lrow:last-child{border-bottom:0}
+  .ldot{margin-top:5px;width:7px;height:7px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 3px rgba(15,20,23,.05)}
+  .lrow .lt{flex:1;min-width:0}
+  .lrow .ln{font-size:11.5px;line-height:1.4}
+  .lrow .ln b{font-weight:650}
+  .lrow .lm{font-size:9.5px;color:var(--faint);margin-top:2px;font-variant-numeric:tabular-nums}
+  .pillb{font-size:8.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;border-radius:999px;padding:3px 6px;white-space:nowrap}
+  .p-done{color:#2c7a52;background:#e7f3eb}
+  .p-wait{color:#9a6b1f;background:var(--amber-soft)}
+  .p-run{color:#3f5d9a;background:#eaf0fb}
+
+  .crew{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+  .crew::-webkit-scrollbar{display:none}
+  .crow{flex:0 0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 11px;
+    display:flex;align-items:center;gap:8px;min-width:118px}
+  .crow .a{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:#fff;font-size:10.5px;font-weight:700}
+  .crow .n{font-size:11px;font-weight:650}
+  .crow .r{font-size:9px;color:var(--faint);margin-top:1px}
+
+  .usage-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px}
+  .usage-card .ur{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+  .usage-card .ur b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .track{height:7px;background:#eceae4;border-radius:99px;margin-top:9px;overflow:hidden}
+  .track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1f4d3f,#4c8a74)}
+  .usage-foot{display:flex;justify-content:space-between;font-size:9.5px;color:var(--faint);margin-top:7px}
+
+  .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 8px;display:flex;
+    flex-direction:column;align-items:center;gap:7px;font-size:10px;font-weight:600;color:var(--ink-soft);font-family:inherit}
+  .q svg{width:19px;height:19px;stroke:var(--pine);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- marketing (site) ---------- */
+  .hero{position:relative;overflow:hidden;padding:30px 0 10px;text-align:center}
+  .hero:before{content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(15,20,23,.10) 1px,transparent 1px);background-size:18px 18px;opacity:.5;
+    -webkit-mask-image:radial-gradient(115% 78% at 50% 0%,#000 32%,transparent 76%);
+            mask-image:radial-gradient(115% 78% at 50% 0%,#000 32%,transparent 76%)}
+  .hero>*{position:relative}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:500;background:#fff;
+    border:1px solid var(--line);border-radius:999px;padding:6px 11px}
+  .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--pine);box-shadow:0 0 0 3px rgba(31,77,63,.14)}
+  h1{margin:15px 0 0;font-size:42px;line-height:1.02;letter-spacing:-2.1px;font-weight:600}
+  h1 .serif{font-size:45px;letter-spacing:-1px}
+  .sub{margin:13px auto 0;max-width:350px;font-size:15px;line-height:1.5;color:var(--ink-soft)}
+  .cta{display:flex;flex-direction:column;gap:9px;margin:20px auto 0;max-width:320px}
+  .btn{font:inherit;font-size:15px;font-weight:600;border-radius:14px;padding:14px 18px;border:1px solid transparent;cursor:pointer;transition:transform .12s ease}
+  .btn:active{transform:scale(.985)}
+  .btn-primary{background:var(--ink);color:#fff;box-shadow:0 10px 26px -12px rgba(15,20,23,.6)}
+  .btn-quiet{background:#fff;color:var(--ink);border-color:var(--line)}
+  .tiny{font-size:11.5px;color:var(--faint);margin-top:10px}
+
+  .window{margin-top:24px;background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden;
+    box-shadow:0 30px 60px -34px rgba(15,20,23,.45),0 2px 6px rgba(15,20,23,.05);text-align:left}
+  .winbar{display:flex;align-items:center;gap:6px;padding:9px 11px;border-bottom:1px solid rgba(15,20,23,.06);background:#fbfaf7}
+  .winbar i{width:8px;height:8px;border-radius:50%;background:#e2e0d9;display:block}
+  .winbar .url{margin-left:8px;font-size:9.5px;color:var(--faint);background:#f2f0ea;border-radius:6px;padding:3px 8px;flex:1;text-align:center}
+  .appwin{display:flex;min-height:238px}
+  .side{width:104px;border-right:1px solid rgba(15,20,23,.06);padding:9px 7px;background:#fbfaf7;flex:0 0 auto}
+  .side .ws{display:flex;align-items:center;gap:6px;padding:4px 4px 8px}
+  .side .ws b{font-size:9.5px}
+  .side .ws span{width:16px;height:16px;border-radius:5px;background:var(--pine);color:#fff;display:grid;place-items:center;font-size:8px;font-weight:700}
+  .side a{display:flex;align-items:center;gap:6px;font-size:9.5px;color:var(--ink-soft);padding:5px 6px;border-radius:6px}
+  .side a.on{background:#efeee8;font-weight:600;color:var(--ink)}
+  .side a .d{width:5px;height:5px;border-radius:50%;background:var(--pine)}
+  .side .lbl{font-size:7.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--faint);padding:8px 6px 4px;font-weight:600}
+  .chat{flex:1;padding:11px 11px 12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+  .chead{display:flex;align-items:center;gap:7px;padding-bottom:7px;border-bottom:1px solid rgba(15,20,23,.06)}
+  .chead .av{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--violet),var(--sky));display:grid;place-items:center;color:#fff;font-size:9px;font-weight:700}
+  .chead b{font-size:10.5px} .chead em{font-size:8.5px;color:var(--faint);font-style:normal;margin-left:auto}
+  .msg{font-size:10px;line-height:1.45;padding:7px 9px;border-radius:11px;max-width:88%}
+  .msg.them{background:#f2f1ec;align-self:flex-start;border-bottom-left-radius:4px}
+  .msg.me{background:var(--pine);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+  .tool{align-self:flex-start;background:#0f1417;color:#cfd6d2;font-family:ui-monospace,Consolas,monospace;font-size:8.5px;
+    line-height:1.6;padding:7px 9px;border-radius:9px;max-width:94%}
+  .tool .g{color:#a9e07f}.tool .y{color:#f0d38a}.tool .d{color:#6f7a76}
+  .typing{display:flex;gap:3px;align-items:center;padding:6px 9px;background:#f2f1ec;border-radius:11px;align-self:flex-start;width:fit-content}
+  .typing i{width:4px;height:4px;border-radius:50%;background:#a8b0ae;animation:tp 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes tp{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+  .roles{margin-top:20px;overflow:hidden;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);
+            mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+  .roles .t{display:flex;gap:8px;width:max-content;animation:run 28s linear infinite}
+  .role{font-size:11.5px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--ink-soft);white-space:nowrap;display:flex;align-items:center;gap:5px}
+  .role b{color:var(--ink);font-weight:600}
+  @keyframes run{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  section{padding:40px 0 0}
+  .eyebrow{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--faint);font-weight:600;margin-bottom:9px;display:flex;align-items:center;gap:6px}
+  .eyebrow:before{content:"";width:14px;height:1px;background:var(--faint);display:block}
+  h2{margin:0;font-size:27px;line-height:1.14;letter-spacing:-1.1px;font-weight:600}
+  h2 .serif{font-size:29px}
+  .lede{margin:11px 0 0;font-size:14.5px;line-height:1.55;color:var(--ink-soft)}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  .feat{display:flex;gap:11px;align-items:flex-start;padding:13px 0;border-bottom:1px solid rgba(15,20,23,.07)}
+  .feat:last-child{border-bottom:0}
+  .fico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto;background:var(--pine-soft);color:var(--pine)}
+  .feat h3{margin:1px 0 3px;font-size:13.5px;font-weight:650;letter-spacing:-.2px}
+  .feat p{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+  .igrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  .int{background:#fff;border:1px solid var(--line);border-radius:14px;aspect-ratio:1/.92;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  .int svg{width:19px;height:19px;stroke:var(--ink);fill:none;stroke-width:1.6}
+  .int span{font-size:9px;color:var(--muted)}
+  .tiers{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+  .tier{background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px 14px;display:flex;align-items:center;gap:10px}
+  .tier.hot{border-color:rgba(31,77,63,.35);background:linear-gradient(180deg,#fbfdf9,#f4f8f1)}
+  .tier .tn{font-size:13px;font-weight:650}
+  .tier .td{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .tier .tp{margin-left:auto;text-align:right}
+  .tier .tp b{font-size:16px;letter-spacing:-.5px}
+  .tier .tp span{font-size:9.5px;color:var(--faint);display:block}
+
+  /* ---------- agents / inbox / you ---------- */
+  .ph{display:flex;align-items:center;justify-content:space-between;padding:18px 0 4px}
+  .ph h1{font-size:28px;letter-spacing:-1.2px;margin:0}
+  .seg{display:flex;gap:4px;background:#eceae4;border-radius:10px;padding:3px}
+  .seg button{border:0;background:transparent;font:inherit;font-size:10.5px;font-weight:600;color:var(--muted);padding:5px 9px;border-radius:7px}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.07)}
+  .feed{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .fitem{display:flex;gap:10px;background:#fff;border:1px solid var(--line);border-radius:15px;padding:11px}
+  .fitem .fav{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;flex:0 0 auto}
+  .fitem .fn{font-size:12px;font-weight:600;display:flex;gap:6px;align-items:center}
+  .fitem .fn em{font-style:normal;font-size:9.5px;color:var(--faint);font-weight:400;margin-left:auto}
+  .fitem .fm{font-size:11.5px;color:var(--ink-soft);margin-top:3px;line-height:1.4}
+  .fitem .tag{display:inline-flex;margin-top:7px;font-size:9px;font-weight:600;color:var(--pine);background:var(--pine-soft);border-radius:999px;padding:3px 7px}
+  .profile{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:12px}
+  .profile .pav{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--pine),#4c8a74);display:grid;place-items:center;color:#fff;font-weight:700;font-size:17px}
+  .profile .pn{font-size:14px;font-weight:650} .profile .pe{font-size:11px;color:var(--muted);margin-top:2px}
+  .profile .badge{margin-left:auto;font-size:9.5px;font-weight:700;letter-spacing:.4px;background:var(--lime);color:#22300a;border-radius:999px;padding:4px 8px}
+  .ubar{background:#fff;border:1px solid var(--line);border-radius:15px;padding:12px 13px;margin-bottom:8px}
+  .set{background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+  .srow{display:flex;align-items:center;gap:10px;padding:12px 13px;border-bottom:1px solid rgba(15,20,23,.07);font-size:12.5px}
+  .srow:last-child{border-bottom:0}
+  .srow .chev{margin-left:auto;color:var(--faint);font-size:12px}
+  .sw{margin-left:auto;width:34px;height:20px;border-radius:99px;background:#dedbd3;position:relative;transition:.2s}
+  .sw:after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15);transition:.2s}
+  .sw.on{background:var(--pine)} .sw.on:after{left:17px}
+  .agent-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px;margin-top:9px}
+
+  /* ---------- chat ---------- */
+  .cstick{background:rgba(246,245,241,.92);border-bottom:1px solid rgba(15,20,23,.06);padding:8px 0 9px}
+  .crow2{display:flex;align-items:center;gap:9px}
+  .cav{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#16211d,#0f1417);display:grid;place-items:center;color:#c9f24d;font-weight:700;font-size:12px}
+  .cname{font-size:13px;font-weight:650;line-height:1.1}
+  .cstat{font-size:9.5px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-top:2px}
+  .cstat i{width:5px;height:5px;border-radius:50%;background:#3ba06a;display:inline-block}
+  .model{margin-left:auto;font-size:9.5px;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 9px;font-family:inherit;color:var(--ink-soft)}
+  .thread{display:flex;flex-direction:column;gap:11px;padding:14px 0 96px}
+  .mrow{display:flex;gap:8px;max-width:100%}
+  .mrow.u{justify-content:flex-end}
+  .bub{font-size:13px;line-height:1.5;padding:10px 12px;border-radius:16px;max-width:87%}
+  .mrow.a .bub{background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px;color:var(--ink)}
+  .mrow.u .bub{background:var(--pine);color:#fff;border-bottom-right-radius:5px}
+  .bub b{font-weight:650}
+  .bub ul{margin:6px 0 0;padding-left:15px}
+  .bub li{margin:2px 0}
+  .bub code{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#f2f1ec;padding:1px 4px;border-radius:4px}
+  .mrow.u .bub code{background:rgba(255,255,255,.16);color:#fff}
+  .codeblock{background:#0f1417;color:#cfd6d2;font-family:ui-monospace,Consolas,monospace;font-size:10px;line-height:1.6;border-radius:10px;padding:9px 10px;margin-top:7px;overflow-x:auto}
+  .codeblock .g{color:#a9e07f}.codeblock .d{color:#6f7a76}
+  .msgact{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+  .msgact button{font:inherit;font-size:10px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:5px 9px}
+  .think{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 9px;align-self:flex-start}
+  .think i{width:4px;height:4px;border-radius:50%;background:#9aa4a7;animation:tp 1.2s infinite}
+  .think i:nth-child(2){animation-delay:.15s}.think i:nth-child(3){animation-delay:.3s}
+  .imgcard{margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#eef0e8}
+  .imgcard .ph{height:118px;background:
+     radial-gradient(60% 80% at 20% 20%,rgba(201,242,77,.45),transparent 62%),
+     radial-gradient(50% 70% at 80% 30%,rgba(143,124,240,.5),transparent 62%),
+     linear-gradient(160deg,#1f4d3f,#0f1417)}
+  .imgcard .cap{display:flex;align-items:center;gap:6px;padding:7px 9px;font-size:9.5px;color:var(--muted);background:#fff}
+  .sugg{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+  .sugg::-webkit-scrollbar{display:none}
+  .sugg button{font:inherit;font-size:10.5px;font-weight:500;color:var(--ink-soft);background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 10px;white-space:nowrap}
+  .composer{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:55;
+    padding:8px 14px;background:linear-gradient(180deg,rgba(246,245,241,0),rgba(246,245,241,.97) 30%)}
+  .cbox{max-width:var(--max);margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:20px;
+    padding:6px 6px 6px 12px;display:flex;align-items:center;gap:6px;box-shadow:0 12px 26px -18px rgba(15,20,23,.45)}
+  .cbox input{flex:1;border:0;outline:none;font:inherit;font-size:13px;background:transparent;color:var(--ink);min-width:0;padding:6px 0}
+  .cbox input::placeholder{color:#a6afb2}
+  .cbtn{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;padding:0;flex:0 0 auto}
+  .cbtn.send{background:var(--ink);border-color:var(--ink)}
+  .cbtn svg{width:15px;height:15px;stroke:#0f1417;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .cbtn.send svg{stroke:#c9f24d}
+
+  /* ---------- projects ---------- */
+  .filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .fbtn{font:inherit;font-size:11px;font-weight:600;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);white-space:nowrap}
+  .fbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .psum{display:flex;gap:12px;font-size:10px;color:var(--faint);padding:0 2px 12px}
+  .psum b{color:var(--ink);font-weight:650}
+  .proj{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:9px}
+  .proj.hide{display:none}
+  .prow{display:flex;align-items:flex-start;gap:10px}
+  .pmark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;font-size:10.5px;font-weight:700;flex:0 0 auto}
+  .proj .pn{font-size:13.5px;font-weight:650;letter-spacing:-.2px}
+  .proj .pm{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .pstate{font-size:8.5px;font-weight:700;letter-spacing:.45px;text-transform:uppercase;border-radius:999px;padding:3px 6px;margin-left:auto;white-space:nowrap}
+  .st-act{color:#2c7a52;background:#e7f3eb}
+  .st-plan{color:#3f5d9a;background:#eaf0fb}
+  .st-done{color:#5f6b6f;background:#f0efe9}
+  .pbar{height:6px;background:#eceae4;border-radius:99px;margin-top:12px;overflow:hidden}
+  .pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1f4d3f,#4c8a74)}
+  .pfoot{display:flex;align-items:center;margin-top:9px;gap:8px}
+  .avst{display:flex}
+  .avst span{width:20px;height:20px;border-radius:50%;border:2px solid #fff;margin-left:-5px;display:grid;place-items:center;color:#fff;font-size:8px;font-weight:700}
+  .avst span:first-child{margin-left:0}
+  .pfoot .due{font-size:9.5px;color:var(--faint);margin-left:auto;white-space:nowrap}
+  .pfoot .tk{font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .dtop{display:flex;align-items:center;gap:9px;padding:16px 0 2px}
+  .back{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;padding:0}
+  .dtop .dt{font-size:15px;font-weight:650;letter-spacing:-.3px}
+  .dtop .ds{font-size:9.5px;color:var(--faint);margin-top:1px}
+  .dstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}
+  .ds2{background:#fff;border:1px solid var(--line);border-radius:13px;padding:10px}
+  .ds2 .k{font-size:8.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .ds2 .v{font-size:15px;font-weight:650;margin-top:4px;letter-spacing:-.4px}
+  .task{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px;margin-bottom:7px}
+  .chk{width:18px;height:18px;border-radius:50%;border:1.6px solid #d5d2c9;flex:0 0 auto;margin-top:1px;display:grid;place-items:center;background:#fff;transition:.15s}
+  .chk svg{width:10px;height:10px;stroke:#fff;stroke-width:3;fill:none;opacity:0;stroke-linecap:round;stroke-linejoin:round}
+  .task.done .chk{background:var(--pine);border-color:var(--pine)}
+  .task.done .chk svg{opacity:1}
+  .task.done .tt{text-decoration:line-through;color:var(--faint)}
+  .task .tt{font-size:11.5px;line-height:1.4;font-weight:500}
+  .task .tm{font-size:9px;color:var(--faint);margin-top:2px}
+  .ovl{position:fixed;inset:0;background:rgba(15,20,23,.35);opacity:0;pointer-events:none;transition:.2s;z-index:70}
+  .ovl.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:var(--bone);border-radius:22px 22px 0 0;
+    padding:10px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);
+    transition:transform .28s cubic-bezier(.22,.61,.36,1);max-width:var(--max);margin:0 auto;
+    box-shadow:0 -20px 50px rgba(0,0,0,.2)}
+  .sheet.on{transform:translateY(0)}
+  .grab{width:38px;height:4px;border-radius:99px;background:#dedbd3;margin:2px auto 12px}
+  .sheet h3{margin:0;font-size:18px;letter-spacing:-.5px}
+  .sheet p{margin:5px 0 12px;font-size:11.5px;color:var(--muted)}
+  .field{width:100%;font:inherit;font-size:14px;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);outline:none}
+  .field:focus{border-color:rgba(31,77,63,.4);box-shadow:0 0 0 3px rgba(31,77,63,.08)}
+  .tchip{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .tchip button{font:inherit;font-size:10.5px;font-weight:600;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+  .tchip button.on{background:var(--pine-soft);color:var(--pine);border-color:rgba(31,77,63,.25)}
+  .sheet .btn{margin-top:14px;width:100%}
+
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;padding:8px 14px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(250,249,245,.9);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+    border-top:1px solid rgba(15,20,23,.08)}
+  .tabin{max-width:var(--max);margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+  .tab{border:0;background:transparent;font:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;
+    color:#8b9498;font-size:9.5px;font-weight:500;border-radius:12px}
+  .tab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tab.on{color:var(--ink)}
+  .tab.on .ic{background:var(--lime);border-radius:8px;padding:3px 8px}
+  .tab .ic{display:grid;place-items:center}
+
+  .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+    background:var(--ink);color:#fff;font-size:12px;font-weight:500;padding:9px 14px;border-radius:999px;opacity:0;
+    pointer-events:none;transition:.22s;z-index:99;white-space:nowrap}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .reveal{opacity:0;transform:translateY(12px);transition:opacity .55s ease,transform .55s cubic-bezier(.22,.61,.36,1)}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}.roles .t{animation:none}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="topin">
+    <button class="logo" data-goto="site">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 15.5c3.2 0 3.2-3 6.4-3s3.2 3 6.4 3 3.2-3 5.2-3" stroke="#1f4d3f" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M3 20c3.2 0 3.2-2.2 6.4-2.2S12.6 20 15.8 20s3.2-2.2 5.2-2.2" stroke="#8f7cf0" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <circle cx="17.6" cy="6.4" r="3.1" fill="#c9f24d"/>
+      </svg>
+      Cirrus
+    </button>
+    <div class="spacer"></div>
+    <button class="mini-btn solid" id="siteCta" data-toast style="display:none">Start free</button>
+    <button class="round" id="meBtn" data-goto="you">E</button>
+  </div>
+</div>
+
+<!-- ================= CHAT ================= -->
+<div class="screen active" id="s-chat">
+  <div class="wrap">
+    <div class="cstick">
+      <div class="crow2">
+        <div class="cav">C</div>
+        <div>
+          <div class="cname">Cirrus</div>
+          <div class="cstat"><i></i> 4 agents on duty</div>
+        </div>
+        <button class="model" data-toast>Cirrus‑2 ›</button>
+      </div>
+    </div>
+
+    <div class="thread" id="thread">
+      <div class="mrow a"><div class="bub">
+        Morning. I'm your Cirrus desk — I run the crew, keep the queue moving, and bring you only what needs a human.
+        <div class="msgact"><button data-toast>What needs me?</button><button data-toast>Weekly recap</button></div>
+      </div></div>
+
+      <div class="mrow u"><div class="bub">What needs me today?</div></div>
+
+      <div class="mrow a"><div class="bub">
+        Three things, in order of urgency:
+        <ul>
+          <li><b>Ada</b> — 2 refunds over $500 awaiting your sign-off</li>
+          <li><b>Rio</b> — calendar token expired, weekly report blocked</li>
+          <li><b>Sol</b> — 12 follow-ups drafted, wants a glance before sending</li>
+        </ul>
+        Everything else is handled: 184 actions today, 34 tickets cleared.
+        <div class="msgact"><button data-toast>Approve refunds</button><button data-toast>Open Rio</button><button data-toast>Later</button></div>
+      </div></div>
+
+      <div class="mrow u"><div class="bub">Make a launch visual for Q4 while you're at it.</div></div>
+
+      <div class="mrow a"><div class="bub">
+        Done — 1024×1024, pine and lime, matches the site palette.
+        <div class="imgcard"><div class="ph"></div><div class="cap">◇ Generated · q4-launch.png <span style="margin-left:auto">1.2 MB</span></div></div>
+        <div class="msgact"><button data-toast>Regenerate</button><button data-toast>Use in project</button></div>
+      </div></div>
+    </div>
+
+    <div class="sugg" id="sugg">
+      <button>Summarize the queue</button>
+      <button>Draft a follow-up</button>
+      <button>Hire an agent</button>
+      <button>What shipped this week?</button>
+    </div>
+  </div>
+
+  <div class="composer">
+    <div class="cbox">
+      <input id="msgInput" placeholder="Message Cirrus…" autocomplete="off" enterkeyhint="send" />
+      <button class="cbtn" data-toast aria-label="Attach"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="cbtn" data-toast aria-label="Voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button class="cbtn send" id="sendBtn" aria-label="Send"><svg viewBox="0 0 24 24"><path d="m4 12 16-8-6 16-2.5-6.5z"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div class="screen" id="s-dash">
+  <div class="wrap">
+    <div class="dhead">
+      <div>
+        <div class="dhello" id="greet">Good evening</div>
+        <div class="dname" id="helloName">EchelNet</div>
+      </div>
+      <div class="dbadge"><i></i> <span id="liveBadge">4 agents live</span></div>
+    </div>
+
+    <div class="hero-card reveal">
+      <div class="k">Actions this week</div>
+      <div class="v"><span id="actionsNum">1,284</span><em>+18%</em></div>
+      <div class="s">Across 4 agents · 62 hours handed back to your team</div>
+      <svg class="spark" viewBox="0 0 300 52" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#c9f24d" stop-opacity=".5"/>
+            <stop offset="100%" stop-color="#c9f24d" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 40 L25 36 L50 38 L75 29 L100 31 L125 23 L150 26 L175 18 L200 20 L225 12 L250 16 L275 8 L300 10 L300 52 L0 52 Z" fill="url(#sg)"/>
+        <path d="M0 40 L25 36 L50 38 L75 29 L100 31 L125 23 L150 26 L175 18 L200 20 L225 12 L250 16 L275 8 L300 10" fill="none" stroke="#c9f24d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="hero-row">
+        <div><div class="l">Today</div><div class="n" id="todayNum">184</div></div>
+        <div><div class="l">Median reply</div><div class="n">3m 12s</div></div>
+        <div><div class="l">Success</div><div class="n">98.2%</div></div>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi warn"><div class="k">Needs you</div><div class="v">3 <small>items</small></div><div class="m">2 approvals · 1 reconnect</div></div>
+      <div class="kpi"><div class="k">Hours saved</div><div class="v">62<small>h</small></div><div class="m">this week, all agents</div></div>
+      <div class="kpi"><div class="k">Active agents</div><div class="v">4<small>/ 5</small></div><div class="m">1 paused by you</div></div>
+      <div class="kpi"><div class="k">Tasks running</div><div class="v">7</div><div class="m">live right now</div></div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-h"><h2>Needs you</h2><button data-goto="inbox">Open inbox</button></div>
+
+      <div class="need" data-toast>
+        <div class="av" style="background:linear-gradient(135deg,#1f4d3f,#4c8a74)">A</div>
+        <div style="flex:1;min-width:0">
+          <div class="t">Ada · 2 refunds over $500</div>
+          <div class="d">Customer replies are drafted. Refunds need your sign-off before they send.</div>
+          <div class="act"><button class="pri">Approve both</button><button>Review</button></div>
+        </div>
+      </div>
+
+      <div class="need" data-toast>
+        <div class="av" style="background:linear-gradient(135deg,#d9a44b,#f0c987)">R</div>
+        <div style="flex:1;min-width:0">
+          <div class="t">Rio · calendar access expired</div>
+          <div class="d">Weekly ops report can't run until you reconnect Google Calendar.</div>
+          <div class="act"><button class="pri">Reconnect</button><button>Pause Rio</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-h"><h2>Live activity</h2><button data-toast>All</button></div>
+      <div class="live">
+        <div class="lrow"><span class="ldot" style="background:#3ba06a"></span><div class="lt"><div class="ln"><b>Ada</b> resolved ticket #4192 — refund approved</div><div class="lm">12s ago · support</div></div><span class="pillb p-done">Done</span></div>
+        <div class="lrow"><span class="ldot" style="background:#3f5d9a"></span><div class="lt"><div class="ln"><b>Sol</b> is drafting 12 follow-ups from today's calls</div><div class="lm">1m ago · pipeline</div></div><span class="pillb p-run">Running</span></div>
+        <div class="lrow"><span class="ldot" style="background:#c98a2b"></span><div class="lt"><div class="ln"><b>Ada</b> is waiting on approval for 2 refunds</div><div class="lm">4m ago · support</div></div><span class="pillb p-wait">Waiting</span></div>
+        <div class="lrow"><span class="ldot" style="background:#3ba06a"></span><div class="lt"><div class="ln"><b>Wren</b> shipped a competitor teardown — 14 sources</div><div class="lm">2h ago · research</div></div><span class="pillb p-done">Done</span></div>
+        <div class="lrow"><span class="ldot" style="background:#b4453b"></span><div class="lt"><div class="ln"><b>Rio</b> blocked — calendar token expired</div><div class="lm">3h ago · operations</div></div><span class="pillb p-wait">Blocked</span></div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-h"><h2>Your crew</h2><button data-goto="agents">Manage</button></div>
+      <div class="crew">
+        <div class="crow"><div class="a" style="background:linear-gradient(135deg,#1f4d3f,#4c8a74)">A</div><div><div class="n">Ada</div><div class="r">Support · live</div></div></div>
+        <div class="crow"><div class="a" style="background:linear-gradient(135deg,#8f7cf0,#b6a7ff)">S</div><div><div class="n">Sol</div><div class="r">Pipeline · live</div></div></div>
+        <div class="crow"><div class="a" style="background:linear-gradient(135deg,#7fb3f5,#b3d3ff)">W</div><div><div class="n">Wren</div><div class="r">Research · idle</div></div></div>
+        <div class="crow"><div class="a" style="background:linear-gradient(135deg,#d9a44b,#f0c987)">R</div><div><div class="n">Rio</div><div class="r">Ops · paused</div></div></div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-h"><h2>Plan usage</h2><button data-goto="you">Billing</button></div>
+      <div class="usage-card">
+        <div class="ur"><span>Actions</span><b>3,412 / 5,000</b></div>
+        <div class="track"><i style="width:68%"></i></div>
+        <div class="usage-foot"><span>Crew plan · renews Dec 1</span><span>68%</span></div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-h"><h2>Projects in flight</h2><button data-goto="projects">All projects</button></div>
+      <div class="proj" data-state="active" data-open="true" data-name="Q4 Launch" data-sub="Marketing · Acme Co" data-pct="68" data-tasks="17/25" data-due="Due Nov 28" style="margin-bottom:8px">
+        <div class="prow"><div class="pmark" style="background:linear-gradient(135deg,#1f4d3f,#4c8a74)">Q4</div>
+          <div><div class="pn">Q4 Launch</div><div class="pm">Marketing · Acme Co</div></div><span class="pstate st-act">Active</span></div>
+        <div class="pbar"><i style="width:68%"></i></div>
+        <div class="pfoot"><div class="avst"><span style="background:#1f4d3f">A</span><span style="background:#8f7cf0">S</span></div><span class="tk">17/25 tasks</span><span class="due">Due Nov 28</span></div>
+      </div>
+      <div class="proj" data-state="active" data-open="true" data-name="Website rebuild" data-sub="Design · cirrus.work" data-pct="85" data-tasks="22/26" data-due="Due Nov 22">
+        <div class="prow"><div class="pmark" style="background:linear-gradient(135deg,#8f7cf0,#6f5ad6)">WB</div>
+          <div><div class="pn">Website rebuild</div><div class="pm">Design · cirrus.work</div></div><span class="pstate st-act">Active</span></div>
+        <div class="pbar"><i style="width:85%"></i></div>
+        <div class="pfoot"><div class="avst"><span style="background:#7fb3f5">W</span><span style="background:#8f7cf0">S</span></div><span class="tk">22/26 tasks</span><span class="due">Due Nov 22</span></div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-h"><h2>Quick actions</h2><button data-toast>Customize</button></div>
+      <div class="quick">
+        <button class="q" data-toast><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Hire agent</button>
+        <button class="q" data-toast><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg>New playbook</button>
+        <button class="q" data-toast><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="17" r="3"/><path d="M10 7h4a3 3 0 0 1 3 3v4"/></svg>Connect tool</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PROJECTS ================= -->
+<div class="screen" id="s-projects">
+  <div class="wrap">
+    <div class="ph"><h1>Projects</h1><button class="mini-btn" id="newProj">+ New</button></div>
+    <div class="psum"><span><b>3</b> active</span><span><b>12</b> tasks open</span><span><b>2</b> due this week</span></div>
+
+    <div class="filters" id="projFilters">
+      <button class="fbtn on" data-f="all">All</button>
+      <button class="fbtn" data-f="active">Active</button>
+      <button class="fbtn" data-f="planning">Planning</button>
+      <button class="fbtn" data-f="done">Done</button>
+    </div>
+
+    <div id="projList">
+      <div class="proj" data-state="active" data-open="true" data-name="Q4 Launch" data-sub="Marketing · Acme Co" data-pct="68" data-tasks="17/25" data-due="Due Nov 28">
+        <div class="prow">
+          <div class="pmark" style="background:linear-gradient(135deg,#1f4d3f,#4c8a74)">Q4</div>
+          <div><div class="pn">Q4 Launch</div><div class="pm">Marketing · Acme Co</div></div>
+          <span class="pstate st-act">Active</span>
+        </div>
+        <div class="pbar"><i style="width:68%"></i></div>
+        <div class="pfoot">
+          <div class="avst"><span style="background:#1f4d3f">A</span><span style="background:#8f7cf0">S</span></div>
+          <span class="tk">17/25 tasks</span><span class="due">Due Nov 28</span>
+        </div>
+      </div>
+
+      <div class="proj" data-state="active" data-open="true" data-name="Support migration" data-sub="Operations · Helpdesk" data-pct="41" data-tasks="9/22" data-due="Due Dec 12">
+        <div class="prow">
+          <div class="pmark" style="background:linear-gradient(135deg,#7fb3f5,#3f76c9)">SM</div>
+          <div><div class="pn">Support migration</div><div class="pm">Operations · Helpdesk</div></div>
+          <span class="pstate st-act">Active</span>
+        </div>
+        <div class="pbar"><i style="width:41%"></i></div>
+        <div class="pfoot">
+          <div class="avst"><span style="background:#1f4d3f">A</span><span style="background:#d9a44b">R</span></div>
+          <span class="tk">9/22 tasks</span><span class="due">Due Dec 12</span>
+        </div>
+      </div>
+
+      <div class="proj" data-state="active" data-open="true" data-name="Website rebuild" data-sub="Design · cirrus.work" data-pct="85" data-tasks="22/26" data-due="Due Nov 22">
+        <div class="prow">
+          <div class="pmark" style="background:linear-gradient(135deg,#8f7cf0,#6f5ad6)">WB</div>
+          <div><div class="pn">Website rebuild</div><div class="pm">Design · cirrus.work</div></div>
+          <span class="pstate st-act">Active</span>
+        </div>
+        <div class="pbar"><i style="width:85%"></i></div>
+        <div class="pfoot">
+          <div class="avst"><span style="background:#7fb3f5">W</span><span style="background:#8f7cf0">S</span></div>
+          <span class="tk">22/26 tasks</span><span class="due">Due Nov 22</span>
+        </div>
+      </div>
+
+      <div class="proj" data-state="planning" data-open="true" data-name="Hiring sprint" data-sub="People · 3 roles" data-pct="14" data-tasks="2/14" data-due="Starts Dec 1">
+        <div class="prow">
+          <div class="pmark" style="background:linear-gradient(135deg,#d9a44b,#b47a24)">HS</div>
+          <div><div class="pn">Hiring sprint</div><div class="pm">People · 3 roles</div></div>
+          <span class="pstate st-plan">Planning</span>
+        </div>
+        <div class="pbar"><i style="width:14%"></i></div>
+        <div class="pfoot">
+          <div class="avst"><span style="background:#8f7cf0">S</span></div>
+          <span class="tk">2/14 tasks</span><span class="due">Starts Dec 1</span>
+        </div>
+      </div>
+
+      <div class="proj" data-state="done" data-open="true" data-name="Renewal playbook" data-sub="Finance · 2026" data-pct="100" data-tasks="12/12" data-due="Shipped Nov 4">
+        <div class="prow">
+          <div class="pmark" style="background:linear-gradient(135deg,#5f6b6f,#8b979b)">RP</div>
+          <div><div class="pn">Renewal playbook</div><div class="pm">Finance · 2026</div></div>
+          <span class="pstate st-done">Done</span>
+        </div>
+        <div class="pbar"><i style="width:100%;background:#a9b3b6"></i></div>
+        <div class="pfoot">
+          <div class="avst"><span style="background:#1f4d3f">A</span><span style="background:#d9a44b">R</span></div>
+          <span class="tk">12/12 tasks</span><span class="due">Shipped Nov 4</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PROJECT DETAIL ================= -->
+<div class="screen" id="s-project">
+  <div class="wrap">
+    <div class="dtop">
+      <button class="back" id="backProj" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f1417" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div><div class="dt" id="pTitle">Q4 Launch</div><div class="ds" id="pSub">Marketing · Acme Co</div></div>
+      <button class="mini-btn" style="margin-left:auto" data-toast>Edit</button>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between">
+        <div style="font-size:11px;color:var(--muted)">Progress</div>
+        <div style="font-size:19px;font-weight:650;letter-spacing:-.6px" id="pPct">68%</div>
+      </div>
+      <div class="pbar" style="margin-top:8px"><i id="pBar" style="width:68%"></i></div>
+      <div class="dstats">
+        <div class="ds2"><div class="k">Open</div><div class="v" id="pOpen">8</div></div>
+        <div class="ds2"><div class="k">Tasks</div><div class="v" id="pTasks">17/25</div></div>
+        <div class="ds2"><div class="k">Due</div><div class="v" id="pDue" style="font-size:12px">Nov 28</div></div>
+      </div>
+    </div>
+
+    <div class="sect" style="margin-top:16px">
+      <div class="sect-h"><h2>Team</h2><button data-toast>+ Assign</button></div>
+      <div class="crew">
+        <div class="crow"><div class="a" style="background:linear-gradient(135deg,#1f4d3f,#4c8a74)">A</div><div><div class="n">Ada</div><div class="r">Lead</div></div></div>
+        <div class="crow"><div class="a" style="background:linear-gradient(135deg,#8f7cf0,#b6a7ff)">S</div><div><div class="n">Sol</div><div class="r">Outreach</div></div></div>
+        <div class="crow"><div class="a" style="background:linear-gradient(135deg,#7fb3f5,#b3d3ff)">W</div><div><div class="n">Wren</div><div class="r">Research</div></div></div>
+      </div>
+    </div>
+
+    <div class="sect" style="margin-top:16px">
+      <div class="sect-h"><h2>Tasks</h2><button data-toast>+ Add</button></div>
+      <div id="pTaskList">
+        <div class="task done"><span class="chk"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L19 7"/></svg></span><div><div class="tt">Finalize launch brief</div><div class="tm">Ada · Nov 12</div></div></div>
+        <div class="task done"><span class="chk"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L19 7"/></svg></span><div><div class="tt">Ship pricing page copy</div><div class="tm">Wren · Nov 14</div></div></div>
+        <div class="task"><span class="chk"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L19 7"/></svg></span><div><div class="tt">Approve partner outreach list</div><div class="tm">You · today</div></div></div>
+        <div class="task"><span class="chk"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L19 7"/></svg></span><div><div class="tt">Schedule launch emails</div><div class="tm">Sol · Nov 20</div></div></div>
+        <div class="task"><span class="chk"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L19 7"/></svg></span><div><div class="tt">Post-launch metrics review</div><div class="tm">Ada · Nov 29</div></div></div>
+      </div>
+    </div>
+
+    <div class="sect" style="margin-top:16px">
+      <div class="sect-h"><h2>Recent activity</h2><button data-toast>All</button></div>
+      <div class="live">
+        <div class="lrow"><span class="ldot" style="background:#3ba06a"></span><div class="lt"><div class="ln"><b>Ada</b> completed “Finalize launch brief”</div><div class="lm">2h ago</div></div><span class="pillb p-done">Done</span></div>
+        <div class="lrow"><span class="ldot" style="background:#3f5d9a"></span><div class="lt"><div class="ln"><b>Sol</b> drafted 24 partner outreach emails</div><div class="lm">5h ago</div></div><span class="pillb p-run">Running</span></div>
+        <div class="lrow"><span class="ldot" style="background:#c98a2b"></span><div class="lt"><div class="ln"><b>You</b> approved the media plan</div><div class="lm">Yesterday</div></div><span class="pillb p-wait">Approved</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= AGENTS ================= -->
+<div class="screen" id="s-agents">
+  <div class="wrap">
+    <div class="ph"><h1>Agents</h1><button class="mini-btn" data-toast>+ New</button></div>
+    <p class="lede" style="margin-top:2px">4 active · 1 paused</p>
+
+    <div class="agent-card">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#1f4d3f,#4c8a74);color:#fff;display:grid;place-items:center;font-weight:700">A</div>
+        <div><div style="font-size:13.5px;font-weight:650">Ada</div><div style="font-size:10.5px;color:var(--muted)">Support lead · online</div></div>
+        <span style="margin-left:auto;font-size:9.5px;font-weight:600;color:#2c7a52;background:#e7f3eb;border-radius:999px;padding:4px 8px">Working</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-soft);margin-top:11px;line-height:1.45">Clearing the support queue. 2 refunds awaiting your approval.</div>
+      <div style="display:flex;gap:6px;margin-top:10px">
+        <button class="mini-btn" style="flex:1" data-toast>Open chat</button>
+        <button class="mini-btn" style="flex:1" data-toast>Review 2</button>
+      </div>
+    </div>
+
+    <div class="agent-card">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#8f7cf0,#b6a7ff);color:#fff;display:grid;place-items:center;font-weight:700">S</div>
+        <div><div style="font-size:13.5px;font-weight:650">Sol</div><div style="font-size:10.5px;color:var(--muted)">Pipeline · online</div></div>
+        <span style="margin-left:auto;font-size:9.5px;font-weight:600;color:#2c7a52;background:#e7f3eb;border-radius:999px;padding:4px 8px">Working</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-soft);margin-top:11px;line-height:1.45">Drafting 12 follow-ups from yesterday's calls.</div>
+    </div>
+
+    <div class="agent-card">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#7fb3f5,#b3d3ff);color:#fff;display:grid;place-items:center;font-weight:700">W</div>
+        <div><div style="font-size:13.5px;font-weight:650">Wren</div><div style="font-size:10.5px;color:var(--muted)">Research · idle</div></div>
+        <span style="margin-left:auto;font-size:9.5px;font-weight:600;color:#6b7280;background:#f0efe9;border-radius:999px;padding:4px 8px">Idle</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-soft);margin-top:11px;line-height:1.45">Last: competitor teardown, 14 sources, shipped 2h ago.</div>
+    </div>
+
+    <div class="agent-card">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#d9a44b,#f0c987);color:#fff;display:grid;place-items:center;font-weight:700">R</div>
+        <div><div style="font-size:13.5px;font-weight:650">Rio</div><div style="font-size:10.5px;color:var(--muted)">Operations · paused</div></div>
+        <span style="margin-left:auto;font-size:9.5px;font-weight:600;color:#9a6b1f;background:#fdf3e2;border-radius:999px;padding:4px 8px">Paused</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-soft);margin-top:11px;line-height:1.45">Waiting on your approval to re-run the weekly report.</div>
+    </div>
+
+    <button class="btn btn-quiet" style="width:100%;margin-top:12px" data-toast>+ Hire another agent</button>
+  </div>
+</div>
+
+<!-- ================= INBOX ================= -->
+<div class="screen" id="s-inbox">
+  <div class="wrap">
+    <div class="ph"><h1>Inbox</h1>
+      <div class="seg"><button class="on">All</button><button>Approvals</button></div>
+    </div>
+
+    <div class="feed">
+      <div class="fitem" data-toast>
+        <div class="fav" style="background:linear-gradient(135deg,#1f4d3f,#4c8a74)">A</div>
+        <div style="flex:1;min-width:0">
+          <div class="fn">Ada <em>2m</em></div>
+          <div class="fm">2 refunds over $500 need your sign-off before they go out.</div>
+          <div class="tag">Needs approval</div>
+        </div>
+      </div>
+      <div class="fitem" data-toast>
+        <div class="fav" style="background:linear-gradient(135deg,#8f7cf0,#b6a7ff)">S</div>
+        <div style="flex:1;min-width:0">
+          <div class="fn">Sol <em>18m</em></div>
+          <div class="fm">12 follow-ups drafted, sitting in your outbox for a glance.</div>
+        </div>
+      </div>
+      <div class="fitem" data-toast>
+        <div class="fav" style="background:linear-gradient(135deg,#7fb3f5,#b3d3ff)">W</div>
+        <div style="flex:1;min-width:0">
+          <div class="fn">Wren <em>2h</em></div>
+          <div class="fm">Competitor teardown shipped — 14 sources, 3 pricing gaps found.</div>
+          <div class="tag">Done</div>
+        </div>
+      </div>
+      <div class="fitem" data-toast>
+        <div class="fav" style="background:linear-gradient(135deg,#d9a44b,#f0c987)">R</div>
+        <div style="flex:1;min-width:0">
+          <div class="fn">Rio <em>3h</em></div>
+          <div class="fm">Weekly ops report blocked: needs calendar access reconnected.</div>
+          <div class="tag" style="color:#9a6b1f;background:#fdf3e2">Blocked</div>
+        </div>
+      </div>
+      <div class="fitem" data-toast>
+        <div class="fav" style="background:linear-gradient(135deg,#1f4d3f,#4c8a74)">A</div>
+        <div style="flex:1;min-width:0">
+          <div class="fn">Ada <em>Yesterday</em></div>
+          <div class="fm">Daily digest: 34 tickets resolved, median first reply 3m 12s.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= YOU ================= -->
+<div class="screen" id="s-you">
+  <div class="wrap">
+    <div class="ph"><h1>You</h1><button class="mini-btn" data-toast>Edit</button></div>
+
+    <div class="profile">
+      <div class="pav" id="pav">E</div>
+      <div><div class="pn" id="pname">EchelNet</div><div class="pe" id="puser">@echelnet</div></div>
+      <div class="badge">CREW</div>
+    </div>
+
+    <div style="margin-top:10px">
+      <div class="ubar"><div class="ur"><span>Actions this month</span><b>3,412 / 5,000</b></div><div class="track"><i style="width:68%"></i></div></div>
+      <div class="ubar"><div class="ur"><span>Agents</span><b>4 / 5</b></div><div class="track"><i style="width:80%"></i></div></div>
+    </div>
+
+    <div class="set" style="margin-top:2px">
+      <div class="srow"><span>Telegram</span><span class="chev">Connected</span></div>
+      <div class="srow"><span>Workspace</span><span class="chev">Acme Co ›</span></div>
+      <div class="srow"><span>Approvals</span><span class="sw on" data-sw></span></div>
+      <div class="srow"><span>Daily digest</span><span class="sw on" data-sw></span></div>
+      <div class="srow"><span>Usage &amp; billing</span><span class="chev">›</span></div>
+      <div class="srow"><span>Help</span><span class="chev">›</span></div>
+    </div>
+
+    <div style="font-size:10.5px;color:var(--faint);text-align:center;margin:16px 0 4px">Cirrus · v0.1 preview · UI concept</div>
+  </div>
+</div>
+
+<!-- ================= SITE ================= -->
+<div class="screen" id="s-site">
+  <div class="wrap">
+    <div class="hero">
+      <div class="pill"><span class="dot"></span> Now hiring: AI teammates</div>
+      <h1>Your team,<br><span class="serif">minus the</span> busywork</h1>
+      <p class="sub">Cirrus agents live in the cloud with their own computer. Give them a role, connect your tools, and talk to them wherever you already work.</p>
+      <div class="cta">
+        <button class="btn btn-primary" data-toast>Hire your first agent</button>
+        <button class="btn btn-quiet" data-toast>See how it works</button>
+      </div>
+      <div class="tiny">Free to start · No card · Live in 60 seconds</div>
+    </div>
+
+    <div class="window">
+      <div class="winbar"><i></i><i></i><i></i><span class="url">app.cirrus.work</span></div>
+      <div class="appwin">
+        <div class="side">
+          <div class="ws"><span>C</span><b>Acme Co</b></div>
+          <a class="on"><span class="d"></span> Ada</a>
+          <a><span class="d" style="background:#8f7cf0"></span> Sol</a>
+          <a><span class="d" style="background:#7fb3f5"></span> Wren</a>
+          <div class="lbl">Workspace</div>
+          <a>Activity</a><a>Playbooks</a><a>Connections</a>
+        </div>
+        <div class="chat">
+          <div class="chead"><div class="av">A</div><b>Ada</b><em>Support · online</em></div>
+          <div class="msg me">Take the support queue this week and send me a recap on Friday.</div>
+          <div class="tool"><span class="d">$</span> connect helpdesk <span class="g">✓</span><br><span class="d">$</span> triage --queue support<br><span class="g">✓</span> 34 tickets resolved · 2 flagged<br><span class="y">→</span> refund approvals waiting</div>
+          <div class="msg them">Queue's clear. Two refunds over $500 need your sign-off — the rest is done and logged.</div>
+          <div class="typing"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="roles">
+      <div class="t">
+        <span class="role"><b>Support</b> agent</span><span class="role"><b>Sales</b> agent</span>
+        <span class="role"><b>Research</b> agent</span><span class="role"><b>Ops</b> agent</span>
+        <span class="role"><b>Marketing</b> agent</span><span class="role"><b>Finance</b> agent</span>
+        <span class="role"><b>Support</b> agent</span><span class="role"><b>Sales</b> agent</span>
+        <span class="role"><b>Research</b> agent</span><span class="role"><b>Ops</b> agent</span>
+        <span class="role"><b>Marketing</b> agent</span><span class="role"><b>Finance</b> agent</span>
+      </div>
+    </div>
+
+    <section class="reveal">
+      <div class="eyebrow">The crew</div>
+      <h2>Teammates, not <span class="serif">chatbots</span></h2>
+      <p class="lede">Each agent has a name, a role, and real access to your tools. They pick up work and keep you posted.</p>
+    </section>
+
+    <section class="reveal">
+      <div class="eyebrow">Where you work</div>
+      <h2>One agent, every <span class="serif">inbox</span></h2>
+      <p class="lede">Message the same agent from Telegram, Slack, or email. Shared memory, shared context — no repeating yourself.</p>
+      <div class="card" style="margin-top:13px;padding:4px 16px">
+        <div class="feat"><div class="fico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 21l2-5.2a8.4 8.4 0 0 1-1-4.3 8.4 8.4 0 0 1 8.5-8.4A8.4 8.4 0 0 1 21 11.5z"/></svg></div><div><h3>Chat where you already are</h3><p>Telegram, Slack, email, or web. Same thread of work everywhere.</p></div></div>
+        <div class="feat"><div class="fico" style="background:#f1eefc;color:#6f5ad6"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div><div><h3>Their own computer</h3><p>Browsers, files, terminals — end-to-end work without hand-holding.</p></div></div>
+        <div class="feat"><div class="fico" style="background:#fdf3e6;color:#b47a24"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3 4 7v6c0 4.4 3.2 7.4 8 8 4.8-.6 8-3.6 8-8V7l-8-4z"/><path d="m9 12 2 2 4-4"/></svg></div><div><h3>Guardrails you set</h3><p>Approvals for anything sensitive. Full audit trail of every action.</p></div></div>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="eyebrow">Connections</div>
+      <h2>Plugged into your <span class="serif">stack</span></h2>
+      <div class="igrid">
+        <div class="int" data-toast><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg><span>Mail</span></div>
+        <div class="int" data-toast><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Docs</span></div>
+        <div class="int" data-toast><svg viewBox="0 0 24 24"><path d="m8 6-5 6 5 6M16 6l5 6-5 6"/></svg><span>Code</span></div>
+        <div class="int" data-toast><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span>Calendar</span></div>
+        <div class="int" data-toast><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span>Data</span></div>
+        <div class="int" data-toast><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M2.5 10h19"/></svg><span>Payments</span></div>
+        <div class="int" data-toast><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Boards</span></div>
+        <div class="int" data-toast><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg><span>Settings</span></div>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="eyebrow">Pricing</div>
+      <h2>Start small, <span class="serif">scale quietly</span></h2>
+      <div class="tiers">
+        <div class="tier"><div><div class="tn">Scout</div><div class="td">1 agent · 500 actions/mo</div></div><div class="tp"><b>$0</b><span>forever</span></div></div>
+        <div class="tier hot"><div><div class="tn">Crew</div><div class="td">5 agents · shared memory</div></div><div class="tp"><b>$49</b><span>per month</span></div></div>
+        <div class="tier"><div><div class="tn">Fleet</div><div class="td">Unlimited agents · SSO</div></div><div class="tp"><b>$199</b><span>per month</span></div></div>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="card" style="text-align:center;background:linear-gradient(180deg,#fbfdf9,#f1f6ec);border-color:rgba(31,77,63,.16)">
+        <h2 style="font-size:24px">Hire someone <span class="serif">today</span></h2>
+        <p class="lede" style="margin-bottom:14px">Pick a role, connect one tool, say hello.</p>
+        <button class="btn btn-primary" style="width:100%" data-toast>Start free</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tabin">
+    <button class="tab on" data-screen="chat"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.2 8.2 0 0 1-8.7 8.2 8.7 8.7 0 0 1-3.7-.9L3.5 21l1.3-5a8.2 8.2 0 0 1-.8-3.6A8.2 8.2 0 0 1 12.5 4 8.2 8.2 0 0 1 21 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/></svg></span>Chat</button>
+    <button class="tab" data-screen="dash"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></span>Dash</button>
+    <button class="tab" data-screen="projects"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8A1.5 1.5 0 0 1 20.5 9.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg></span>Projects</button>
+    <button class="tab" data-screen="agents"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 20c0-3.4 2.8-5.6 6.2-5.6s6.2 2.2 6.2 5.6"/><path d="M17 5.4a3 3 0 0 1 0 5.6M18.4 14.9c2.1.6 3.4 2.3 3.4 4.4"/></svg></span>Agents</button>
+    <button class="tab" data-screen="you"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c0-3.9 3.4-6.4 7.5-6.4s7.5 2.5 7.5 6.4"/></svg></span>You</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">UI concept — nothing wired yet</div>
+
+<script>
+  const tg = window.Telegram && window.Telegram.WebApp;
+  let user = null;
+  if (tg) {
+    tg.ready(); tg.expand();
+    try { tg.setHeaderColor("#f6f5f1"); tg.setBackgroundColor("#f6f5f1"); } catch (e) {}
+    user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  }
+  const first = (user && user.first_name) || "EchelNet";
+  const full = user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "EchelNet";
+  document.getElementById("helloName").textContent = first;
+  document.getElementById("pname").textContent = full;
+  document.getElementById("puser").textContent = user && user.username ? "@" + user.username : "@echelnet";
+  document.getElementById("pav").textContent = (first || "E").trim().charAt(0).toUpperCase();
+  const meBtn = document.getElementById("meBtn");
+  meBtn.textContent = (first || "E").trim().charAt(0).toUpperCase();
+
+  const h = new Date().getHours();
+  document.getElementById("greet").textContent = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+
+  const toast = document.getElementById("toast");
+  let tt;
+  function showToast(msg) {
+    toast.textContent = msg || "UI concept — nothing wired yet";
+    toast.classList.add("on");
+    clearTimeout(tt); tt = setTimeout(() => toast.classList.remove("on"), 1500);
+  }
+  const haptic = (kind) => { if (tg && tg.HapticFeedback) {
+    kind === "ok" ? tg.HapticFeedback.notificationOccurred("success") : tg.HapticFeedback.impactOccurred("light");
+  }};
+
+  const screens = { chat: "s-chat", dash: "s-dash", projects: "s-projects", project: "s-project", agents: "s-agents", inbox: "s-inbox", you: "s-you", site: "s-site" };
+  function go(name) {
+    const el = document.getElementById(screens[name]);
+    if (!el) return;
+    document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+    el.classList.add("active");
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.screen === name));
+    document.querySelector(".tabs").style.display = name === "project" ? "none" : "";
+    document.getElementById("siteCta").style.display = name === "site" ? "inline-block" : "none";
+    meBtn.style.display = name === "site" ? "none" : "grid";
+    window.scrollTo({ top: 0, behavior: "instant" });
+    el.querySelectorAll(".reveal").forEach((r) => r.classList.add("in"));
+  }
+
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => { go(t.dataset.screen); haptic(); }));
+  document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => { go(b.dataset.goto); haptic(); }));
+
+
+  // ---------- chat ----------
+  const thread = document.getElementById("thread");
+  const msgInput = document.getElementById("msgInput");
+  const sendBtn = document.getElementById("sendBtn");
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const scrollThread = () => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+
+  function addMsg(role, html) {
+    const row = document.createElement("div");
+    row.className = "mrow " + role;
+    const bub = document.createElement("div");
+    bub.className = "bub";
+    bub.innerHTML = html;
+    row.appendChild(bub);
+    thread.appendChild(row);
+    scrollThread();
+    return bub;
+  }
+
+  const initData = (tg && tg.initData) || "";
+  let currentAgent = "main";
+
+  fetch("api/bootstrap", { headers: { "x-init-data": initData } })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || !d.ok) return;
+      if (!d.agents || !d.agents.length) {
+        return fetch("api/agents", { method: "POST", headers: { "content-type": "application/json", "x-init-data": initData }, body: JSON.stringify({ template: "support", name: "Ada" }) })
+          .then(function (x) { return x.json(); })
+          .then(function (x) { if (x && x.agent) setAgent(x.agent); });
+      }
+      setAgent(d.agents[0]);
+    })
+    .catch(function () {});
+
+  function setAgent(a) {
+    if (!a) return;
+    currentAgent = a.id;
+    var pill = document.querySelector(".model");
+    if (pill) pill.textContent = (a.name || "Agent") + " \u203a";
+    var cav = document.querySelector(".cav");
+    if (cav && a.emoji) cav.textContent = a.emoji;
+  }
+
+  function typeReply(text) {
+    const bub = addMsg("a", "");
+    let i = 0;
+    const step = Math.max(1, Math.round(text.length / 60));
+    const timer = setInterval(function () {
+      i += step;
+      bub.innerHTML = esc(text.slice(0, i)).replace(/\n/g, "<br>");
+      scrollThread();
+      if (i >= text.length) {
+        clearInterval(timer);
+        bub.innerHTML = esc(text).replace(/\n/g, "<br>");
+        haptic("ok");
+        scrollThread();
+      }
+    }, 22);
+  }
+
+  async function send() {
+    const text = (msgInput.value || "").trim();
+    if (!text) return;
+    addMsg("u", esc(text).replace(/\n/g, "<br>"));
+    msgInput.value = "";
+    haptic();
+    const think = document.createElement("div");
+    think.className = "think";
+    think.innerHTML = "<i></i><i></i><i></i>";
+    thread.appendChild(think);
+    scrollThread();
+
+    if (!initData) {
+      think.remove();
+      typeReply("Open this mini app from Telegram to talk to a live agent.");
+      return;
+    }
+    try {
+      const res = await fetch("api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-init-data": initData },
+        body: JSON.stringify({ message: text, agent: currentAgent })
+      });
+      const data = await res.json().catch(function(){ return {}; });
+      think.remove();
+      if (!res.ok || !data.ok) {
+        typeReply(res.status === 401 ? "Unauthorized — this app only answers its owner." : "Agent error: " + (data.error || res.status));
+        return;
+      }
+      typeReply(data.reply || "(empty reply)");
+    } catch (e) {
+      think.remove();
+      typeReply("Network error — the gateway didn't answer.");
+    }
+  }
+
+  sendBtn.addEventListener("click", send);
+  msgInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } });
+
+  document.getElementById("sugg").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    msgInput.value = b.textContent;
+    send();
+  });
+
+  // ---------- projects ----------
+  const projList = document.getElementById("projList");
+  const PKEY = "cirrus.projects.v1";
+  const TKEY = "cirrus.tasks.v1";
+  let currentProject = "Q4 Launch";
+  const readJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  function buildProjectCard(p) {
+    const el = document.createElement("div");
+    el.className = "proj";
+    el.dataset.state = p.state || "planning";
+    el.dataset.open = "true";
+    el.dataset.name = p.name;
+    el.dataset.sub = p.sub || "";
+    el.dataset.pct = String(p.pct || 0);
+    el.dataset.tasks = p.tasks || "0/0";
+    el.dataset.due = p.due || "No date";
+    el.innerHTML = '<div class="prow"><div class="pmark" style="background:linear-gradient(135deg,#8f7cf0,#6f5ad6)"></div>' +
+      '<div><div class="pn"></div><div class="pm"></div></div>' +
+      '<span class="pstate st-plan">Planning</span></div>' +
+      '<div class="pbar"><i style="width:' + (p.pct || 0) + '%"></i></div>' +
+      '<div class="pfoot"><span class="tk"></span><span class="due"></span></div>';
+    el.querySelector(".pmark").textContent = String(p.name).slice(0, 2).toUpperCase();
+    el.querySelector(".pn").textContent = p.name;
+    el.querySelector(".pm").textContent = p.sub || "";
+    el.querySelector(".tk").textContent = (p.tasks || "0/0") + " tasks";
+    el.querySelector(".due").textContent = p.due || "No date";
+    const st = el.querySelector(".pstate");
+    st.className = "pstate " + (p.state === "active" ? "st-act" : p.state === "done" ? "st-done" : "st-plan");
+    st.textContent = p.state === "active" ? "Active" : p.state === "done" ? "Done" : "Planning";
+    return el;
+  }
+
+  function updateCounts() {
+    const all = Array.from(taskList.querySelectorAll(".task"));
+    const done = all.filter((x) => x.classList.contains("done")).length;
+    document.getElementById("pOpen").textContent = String(all.length - done);
+    const pct = all.length ? Math.round((done / all.length) * 100) : 0;
+    document.getElementById("pPct").textContent = pct + "%";
+    document.getElementById("pBar").style.width = pct + "%";
+    document.getElementById("pTasks").textContent = done + "/" + all.length;
+  }
+  function saveTaskStates() {
+    const store = readJSON(TKEY, {});
+    store[currentProject] = Array.from(taskList.querySelectorAll(".task")).map((t) => t.classList.contains("done"));
+    writeJSON(TKEY, store);
+  }
+  function applyTaskStates() {
+    const store = readJSON(TKEY, {});
+    const arr = store[currentProject];
+    if (Array.isArray(arr)) {
+      Array.from(taskList.querySelectorAll(".task")).forEach((t, i) => {
+        if (i < arr.length) t.classList.toggle("done", !!arr[i]);
+      });
+    }
+    updateCounts();
+  }
+
+  (function hydrateProjects() {
+    const saved = readJSON(PKEY, []);
+    if (!Array.isArray(saved)) return;
+    saved.slice().reverse().forEach((p) => { if (p && p.name) projList.prepend(buildProjectCard(p)); });
+  })();
+
+  document.getElementById("projFilters").addEventListener("click", (e) => {
+    const b = e.target.closest(".fbtn");
+    if (!b) return;
+    document.querySelectorAll("#projFilters .fbtn").forEach((x) => x.classList.toggle("on", x === b));
+    const f = b.dataset.f;
+    projList.querySelectorAll(".proj").forEach((p) => {
+      p.classList.toggle("hide", f !== "all" && p.dataset.state !== f);
+    });
+    haptic();
+  });
+
+  function openProject(card) {
+    const d = card.dataset;
+    currentProject = d.name || "Project";
+    document.getElementById("pTitle").textContent = currentProject;
+    document.getElementById("pSub").textContent = d.sub || "";
+    const pct = Number(d.pct || 0);
+    document.getElementById("pPct").textContent = pct + "%";
+    document.getElementById("pBar").style.width = pct + "%";
+    const tx = d.tasks || "0/0";
+    document.getElementById("pTasks").textContent = tx;
+    const parts = tx.split("/").map(Number);
+    document.getElementById("pOpen").textContent = String(Math.max(0, (parts[1] || 0) - (parts[0] || 0)));
+    document.getElementById("pDue").textContent = (d.due || "").replace(/^(Due|Starts|Shipped) /, "");
+    applyTaskStates();
+    go("project");
+    haptic();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest(".proj[data-open]");
+    if (!c) return;
+    e.stopPropagation();
+    openProject(c);
+  }, true);
+
+  document.getElementById("backProj").addEventListener("click", () => { go("projects"); haptic(); });
+
+  const taskList = document.getElementById("pTaskList");
+  taskList.addEventListener("click", (e) => {
+    const t = e.target.closest(".task");
+    if (!t) return;
+    t.classList.toggle("done");
+    haptic();
+    updateCounts();
+    saveTaskStates();
+  });
+
+  // new project sheet
+  const ovl = document.getElementById("ovl");
+  const sheet = document.getElementById("sheet");
+  const openSheet = () => { ovl.classList.add("on"); sheet.classList.add("on"); haptic(); };
+  const closeSheet = () => { ovl.classList.remove("on"); sheet.classList.remove("on"); };
+  document.getElementById("newProj").addEventListener("click", (e) => { e.stopPropagation(); openSheet(); });
+  ovl.addEventListener("click", closeSheet);
+  document.getElementById("kitChips").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.querySelectorAll("#kitChips button").forEach((x) => x.classList.toggle("on", x === b));
+    haptic();
+  });
+  document.getElementById("createProj").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const name = (document.getElementById("pname").value || "").trim();
+    if (!name) { showToast("Name your project first"); haptic(); return; }
+    const el = buildProjectCard({ name: name, sub: "New project · scoping", pct: 0, tasks: "0/0", due: "No date", state: "planning" });
+    const saved = readJSON(PKEY, []);
+    saved.push({ name: name, sub: "New project · scoping", pct: 0, tasks: "0/0", due: "No date", state: "planning" });
+    writeJSON(PKEY, saved);
+    projList.prepend(el);
+    document.getElementById("pname").value = "";
+    closeSheet();
+    showToast("Project saved");
+    haptic("ok");
+  });
+
+
+  document.addEventListener("click", (e) => {
+    const sw = e.target.closest("[data-sw]");
+    if (sw) { sw.classList.toggle("on"); haptic(); return; }
+    const t = e.target.closest("[data-toast], .btn, .tier, .int, .fitem, .need, .q");
+    if (!t) return;
+    haptic(); showToast(t.dataset.toast || undefined);
+  });
+
+  const io = new IntersectionObserver((es) => es.forEach((en) => {
+    if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+  }), { rootMargin: "0px 0px -6% 0px", threshold: .06 });
+  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+  // gentle live numbers
+  let actions = 1284, today = 184;
+  setInterval(() => {
+    if (document.hidden) return;
+    if (Math.random() > 0.45) {
+      actions += 1; today += 1;
+      document.getElementById("actionsNum").textContent = actions.toLocaleString("en-US");
+      document.getElementById("todayNum").textContent = today.toLocaleString("en-US");
+    }
+  }, 9000);
+</script>
+</body>
+</html>

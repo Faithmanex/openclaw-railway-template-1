@@ -11,4 +11,5 @@ fi
 rm -rf /home/linuxbrew/.linuxbrew
 ln -sfn /data/.linuxbrew /home/linuxbrew/.linuxbrew
 
+gosu openclaw env PORT=8787 DATA_FILE=/data/cirrus-data.json node /app/cirrus/server.js &
 exec gosu openclaw node src/server.js
